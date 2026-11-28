@@ -119,6 +119,8 @@ class XRay < Formula
       trailer<</Root 1 0 R>>
       %%EOF
     PDF
-    assert_match "{}", shell_output("#{bin/"x-ray"} #{testpath/"test.pdf"}")
+    xray = bin/"x-ray"
+    test_pdf = testpath/"test.pdf"
+    assert_match "{}", shell_output("#{xray} #{test_pdf}")
   end
 end

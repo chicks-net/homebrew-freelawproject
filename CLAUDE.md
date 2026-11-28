@@ -68,6 +68,25 @@ The `just test-x-ray` recipe:
 6. Runs `brew audit --strict x-ray` to check for formula issues
 7. Runs `brew style x-ray` to check Ruby style compliance
 
+## Ruby Coverage Harness
+
+`spec/` holds an RSpec suite that loads every formula against a recording
+stub of the Homebrew DSL, executing every Ruby line - including all four
+os/cpu platform branches via the stub's arch cycling, and the bodies of
+`resource` stanzas (see `spec/support/homebrew_dsl_stub.rb`). The stub also
+covers the Python venv DSL (`Language::Python::Virtualenv`) that x-ray.rb
+uses, and the specs assert the `python@X.Y` linkage that issue #60 broke:
+the venv python, the `depends_on` version, and the wrapper's `PYTHONPATH`
+site-packages must all name the same Python. CI runs the suite in
+`.github/workflows/ruby-tests.yml` and uploads SimpleCov's lcov report
+to Codecov with tokenless OIDC auth (posture in `codecov.yml`). It is
+execution coverage only; `brew test` remains the source of truth for real
+behavior. Local run:
+
+```bash
+brew install ruby && bundle install && bundle exec rspec
+```
+
 ## Repository Configuration
 
 ### .repo.toml structure
@@ -100,13 +119,18 @@ The main `justfile` imports five modules:
 
 ## GitHub Actions
 
-Five workflows run on PRs and pushes to main:
+Thirteen workflows run on PRs and pushes to main, the ones that gate
+changes most directly:
 
+- **brew-formula-test** - Installs the x-ray formula from source on Ubuntu and macOS, then `brew test`/`audit`/`style`
+- **ruby-tests** - Runs the RSpec formula coverage harness and uploads the lcov report to Codecov
 - **markdownlint** - Enforces markdown standards using `markdownlint-cli2`
 - **checkov** - Security scanning for GitHub Actions workflows
 - **actionlint** - Lints GitHub Actions workflow files
 - **auto-assign** - Automatically assigns issues/PRs to `chicks-net`
 - **cue-verify** - Validates `.repo.toml` structure and flags
+- plus claude/claude-code-review, gitleaks, renovate-validate,
+  renovate-resources, and scorecards
 
 ## Important Implementation Notes
 
