@@ -99,6 +99,16 @@ class XRay < Formula
                                    PYTHONPATH: "#{pymupdf_path}${PYTHONPATH:+:$PYTHONPATH}"
   end
 
+  # The command is x-ray on purpose: upstream's console script is xray,
+  # but homebrew-core's `xray` formula is the Xray-core proxy and already
+  # owns bin/xray, so that name would collide (freelawproject/x-ray#188).
+  def caveats
+    <<~EOS
+      The command is installed as `x-ray`, not `xray` as in the pip and uv
+      instructions, because the `xray` formula in homebrew-core is Xray-core.
+    EOS
+  end
+
   test do
     # Test that the x-ray command exists
     assert_path_exists bin/"x-ray"

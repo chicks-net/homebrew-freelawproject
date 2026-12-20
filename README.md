@@ -61,6 +61,10 @@ x-ray path/to/document.pdf
 x-ray https://example.com/document.pdf
 ```
 
+**Note:** Homebrew installs the command as `x-ray`. The pip and uv packages install the same
+command as `xray`; the name differs here because `xray` in Homebrew core is the Xray-core
+proxy.
+
 **Requirements:**
 
 - Python 3.11 or later (the formula installs `python@3.15` for you)

@@ -7,6 +7,7 @@
 - [ ] Disable Claude: update `/.repo.toml`
 - [ ] Update `/README` with new `brew tap` location
 - [ ] Update `/justfile` test recipe with new `brew tap` location
+- [ ] Update the Homebrew install entries in upstream READMEs (x-ray first, others as they gain a formula) with the new `brew tap` location
 - [ ] Update `.github/workflows/auto-assign.yml` if the maintainer has changed
 - [ ] Update `.github/CODEOWNERS` if the maintainer has changed
 

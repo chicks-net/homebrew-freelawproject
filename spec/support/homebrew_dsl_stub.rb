@@ -218,6 +218,13 @@ module HomebrewStub
       @testpath ||= FakePath.new("/tmp/stub-testpath")
     end
 
+    # Real Homebrew's Formula#caveats returns nil unless a formula overrides
+    # it. The same default here lets run_formula call it on every load, so a
+    # formula's `def caveats` body always executes.
+    def caveats
+      nil
+    end
+
     # Homebrew helper: the opt/ prefix of another formula's install -
     # x-ray.rb builds the pymupdf PYTHONPATH out of these.
     def formula_opt_prefix(name)
