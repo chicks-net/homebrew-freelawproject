@@ -63,7 +63,7 @@ x-ray https://example.com/document.pdf
 
 **Requirements:**
 
-- Python 3.10 or later
+- Python 3.11 or later (the formula installs `python@3.15` for you)
 - PyMuPDF for PDF processing
 
 ## Automated Updates
