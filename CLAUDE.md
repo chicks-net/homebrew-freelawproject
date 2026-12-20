@@ -135,6 +135,7 @@ changes most directly:
 ## Important Implementation Notes
 
 - The x-ray formula uses `write_env_script` to create a wrapper that sets `PYTHONPATH` to the prebuilt `pymupdf`/`mupdf` site-packages
+- The formula and its wrapper are both named `x-ray` on purpose. Upstream's console script is `xray`, but homebrew-core's `xray` formula is the Xray-core proxy and owns `bin/xray`, so an `xray` wrapper here would collide with it. The formula's `caveats` message explains this to users (agreed with upstream in freelawproject/x-ray#188)
 - Python resources are regenerated automatically by the Renovate Resources workflow on Renovate version-bump PRs; run `just update-x-ray-resources` for manual updates
 - The venv is built with `python3.15` and must match the Python that homebrew-core builds `pymupdf`/`mupdf` against; the 2026-10 pymupdf python@3.15 migration broke the old python@3.14 venv (see issue #60)
 - The test recipe copies the formula to the tap directory before installing to test from the working copy

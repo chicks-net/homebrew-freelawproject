@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # formula_spec.rb - loads every Formula/*.rb against the Homebrew DSL
-# stub and executes install and the test block. Combined with the stub's
-# platform-branch cycling and resource-body execution, every load
+# stub and executes install, caveats and the test block. Combined with the
+# stub's platform-branch cycling and resource-body execution, every load
 # executes every executable line, which keeps Ruby's per-load coverage
 # counters from dropping lines no matter which example runs last.
 
@@ -30,6 +30,7 @@ RSpec.describe "formula coverage harness" do
   def run_formula(klass)
     formula = klass.new
     formula.install
+    formula.caveats
     formula.instance_exec(&klass.test_block) if klass.test_block
     formula
   end
@@ -140,6 +141,20 @@ RSpec.describe "formula coverage harness" do
 
       # the test PDF itself was written under testpath
       expect(HomebrewStub.file_writes.map(&:first)).to include(a_string_ending_with("/test.pdf"))
+    end
+  end
+
+  # x-ray.rb's command name: the tap ships `x-ray` although upstream's
+  # console script is `xray`, because homebrew-core's `xray` formula is
+  # the Xray-core proxy and owns bin/xray (settled with upstream in
+  # freelawproject/x-ray#188). The caveats are the only place a
+  # `brew install` user learns that, so they have to keep saying it.
+  describe "x-ray.rb command name" do
+    it "explains in caveats why the command is x-ray rather than xray" do
+      klass = load_formula(File.join(formula_dir, "x-ray.rb"))
+      text = run_formula(klass).caveats
+
+      expect(text).to include("`x-ray`", "`xray`")
     end
   end
 end
