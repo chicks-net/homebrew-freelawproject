@@ -25,20 +25,31 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Setup Homebrew (installs on Linux, updates on macOS)
-      - name: Setup Homebrew
-        uses: Homebrew/actions/setup-homebrew@4790763c0a3ba4036f72634dc079c4a7dfcd4878 # 2026.10.19.1
+      # ISO week, so cached bottles expire instead of outliving the
+      # formulae that point at them (issue #79)
+      - name: Compute cache week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+        shell: bash
 
-      # Cache Homebrew packages to speed up subsequent runs
-      - name: Cache Homebrew packages
+      # Cache only downloaded bottles. This runs before Setup Homebrew so
+      # `brew update` gets the last word, and it leaves out the cache's api/
+      # directory: restoring stale JSON API data hides bottle attestations
+      # from brew 7.0.22+ and fails `brew install` (issue #79).
+      # macOS cache: ~/Library/Caches/Homebrew, Linux: ~/.cache/Homebrew
+      - name: Cache Homebrew downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            /home/linuxbrew/.linuxbrew/Homebrew/Library/Taps
-            ~/Library/Caches/Homebrew
-          key: ${{ runner.os }}-brew-${{ hashFiles('Formula/x-ray.rb') }}
+            ~/Library/Caches/Homebrew/downloads
+            ~/.cache/Homebrew/downloads
+          key: ${{ runner.os }}-brew-downloads-${{ steps.week.outputs.week }}-${{ hashFiles('Formula/x-ray.rb') }}
           restore-keys: |
-            ${{ runner.os }}-brew-
+            ${{ runner.os }}-brew-downloads-${{ steps.week.outputs.week }}-
+
+      # Setup Homebrew (installs on Linux, updates on macOS)
+      - name: Setup Homebrew
+        uses: Homebrew/actions/setup-homebrew@4790763c0a3ba4036f72634dc079c4a7dfcd4878 # 2026.10.19.1
 
       # Install just command runner
       - name: Install just
