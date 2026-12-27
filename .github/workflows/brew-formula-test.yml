@@ -32,20 +32,21 @@ jobs:
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
         shell: bash
 
-      # Cache only downloaded bottles. This runs before Setup Homebrew so
+      # Restore only downloaded bottles. This runs before Setup Homebrew so
       # `brew update` gets the last word, and it leaves out the cache's api/
       # directory: restoring stale JSON API data hides bottle attestations
       # from brew 7.0.22+ and fails `brew install` (issue #79).
       # macOS cache: ~/Library/Caches/Homebrew, Linux: ~/.cache/Homebrew
-      - name: Cache Homebrew downloads
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # One entry per OS per week: bottles don't change when the formula
+      # does, and a weekly key keeps the ~850 MiB Linux entry from piling up.
+      - name: Restore Homebrew downloads
+        id: brew-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/Library/Caches/Homebrew/downloads
             ~/.cache/Homebrew/downloads
-          key: ${{ runner.os }}-brew-downloads-${{ steps.week.outputs.week }}-${{ hashFiles('Formula/x-ray.rb') }}
-          restore-keys: |
-            ${{ runner.os }}-brew-downloads-${{ steps.week.outputs.week }}-
+          key: ${{ runner.os }}-brew-downloads-${{ steps.week.outputs.week }}
 
       # Setup Homebrew (installs on Linux, updates on macOS)
       - name: Setup Homebrew
@@ -69,3 +70,14 @@ jobs:
             just test-x-ray
           fi
         shell: bash
+
+      # Save only from main. A PR's cache is scoped to that PR's ref, so
+      # nothing else could restore it; PRs read main's entry instead.
+      - name: Save Homebrew downloads
+        if: github.event_name == 'push' && steps.brew-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/Homebrew/downloads
+            ~/.cache/Homebrew/downloads
+          key: ${{ steps.brew-cache.outputs.cache-primary-key }}
