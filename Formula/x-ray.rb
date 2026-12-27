@@ -7,8 +7,8 @@ class XRay < Formula
 
   desc "Python library for finding bad redactions in PDF documents"
   homepage "https://github.com/freelawproject/x-ray"
-  url "https://github.com/freelawproject/x-ray/archive/refs/tags/v0.4.0.tar.gz"
-  sha256 "0780c69dd8aa4af79fc34b69d81ecde7ba8e0a8f7c0a684ed87c7cae523a737d"
+  url "https://github.com/freelawproject/x-ray/archive/refs/tags/v1.0.0.tar.gz"
+  sha256 "0e2403a64928f5ca25accc564b60a9ba3a78b2d15cc4d77e600239980d34bec4"
   license "BSD-2-Clause"
 
   depends_on "mupdf"
