@@ -67,15 +67,32 @@ jobs:
       # lags the release). The URL is pinned to a commit SHA for immutability
       # (tags are mutable in theory); the script is version-agnostic, so this
       # SHA stays valid when ACTIONLINT_VERSION is bumped.
+      #
+      # The script is saved to a file and then run, not piped in with
+      # `bash <(curl ...)`. Process substitution hides curl's exit status, so
+      # when raw.githubusercontent.com answered 503 (#86), bash ran an empty
+      # script, this step passed, and the `executable` output was never set.
+      # Fetch and run are retried together (four attempts, 5s apart) because
+      # the script also downloads the tarball itself, without retries.
       - name: Download actionlint
         id: get_actionlint
-        run: bash <(curl -fsSL "https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash") "${ACTIONLINT_VERSION}"
+        run: |
+          set -euo pipefail
+          url="https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash"
+          script="${RUNNER_TEMP}/download-actionlint.bash"
+          for attempt in 1 2 3 4; do
+            curl -fsSL -o "${script}" "${url}" && bash "${script}" "${ACTIONLINT_VERSION}" && break
+            [ "${attempt}" -lt 4 ] || exit 1
+            echo "Download attempt ${attempt} of 4 failed, retrying in 5s" >&2
+            sleep 5
+          done
         shell: bash
 
       # Defense-in-depth for the binary the script fetched: verify the release
       # tarball against the checksums published in the same release, then run
       # the binary extracted from the verified tarball. This catches CDN or
-      # transport tampering (not tag re-pointing).
+      # transport tampering (not tag re-pointing). Both downloads retry on the
+      # same schedule as the download step: four attempts, 5s apart.
       - name: Verify actionlint against upstream checksums
         env:
           ACTIONLINT_EXECUTABLE: ${{ steps.get_actionlint.outputs.executable }}
@@ -84,8 +101,8 @@ jobs:
           base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
           file="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           cd "${RUNNER_TEMP}"
-          curl -fsSL -O "${base}/${file}"
-          curl -fsSL -O "${base}/actionlint_${ACTIONLINT_VERSION}_checksums.txt"
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O "${base}/${file}"
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O "${base}/actionlint_${ACTIONLINT_VERSION}_checksums.txt"
           sha256sum -c --ignore-missing "actionlint_${ACTIONLINT_VERSION}_checksums.txt"
           tar xvzf "${file}" -C "$(dirname "${ACTIONLINT_EXECUTABLE}")" actionlint
         shell: bash
