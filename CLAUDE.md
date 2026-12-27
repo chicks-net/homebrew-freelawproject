@@ -31,6 +31,7 @@ This repo uses `just` (command runner) for all development tasks. The workflow i
 - `just` or `just list` - Show all available recipes
 - `just prweb` - Open current PR in browser
 - `just release <version>` - Create a GitHub release with auto-generated notes
+- `just verify-release [tag]` - Check a release's cosign signature, SLSA provenance, GitHub attestation and checksums (defaults to the latest release)
 - `just compliance_check` - Run custom repo compliance checks
 - `just shellcheck` - Run shellcheck on all bash scripts in just recipes
 - `just cue-verify` - Validate `.repo.toml` structure and flag configuration against CUE schema
@@ -132,6 +133,8 @@ changes most directly:
 - plus claude/claude-code-review, gitleaks, renovate-validate,
   renovate-resources, and scorecards
 
+A fourteenth, **release** (`.github/workflows/release.yml`), runs only when a `v*` tag is pushed. It attaches a signed asset bundle to the release (cosign keyless signature, SLSA provenance, GitHub attestations); see "Important Implementation Notes".
+
 ## Important Implementation Notes
 
 - The x-ray formula uses `write_env_script` to create a wrapper that sets `PYTHONPATH` to the prebuilt `pymupdf`/`mupdf` site-packages
@@ -141,3 +144,8 @@ changes most directly:
 - The test recipe copies the formula to the tap directory before installing to test from the working copy
 - All git commands in `.just/gh-process.just` use standard git (no aliases required)
 - PR checks poll every 5 seconds for faster feedback
+- Release signing is triggered by the tag push from `just release`, so that recipe is unchanged; assets arrive a minute or two after the release is created
+- The release bundle is metadata only (`Formula/*.rb` and `README.md`); upstream projects publish their own signed source tarballs
+- Keep the two provenance paths separate: `actions/attest-build-provenance` feeds `gh attestation verify`, and the SLSA generator job produces `multiple.intoto.jsonl` for `slsa-verifier`
+- The SLSA generator reusable workflow must stay pinned by tag (`@v2.1.0`), not SHA. Renovate is disabled for it in `.github/renovate.json`, and `just compliance_check` reports that one line as unpinned
+- `just verify-release [tag]` checks a release's cosign signature, SLSA provenance, GitHub attestation and `checksums.txt`; verification steps for users are in `.github/SECURITY.md`
