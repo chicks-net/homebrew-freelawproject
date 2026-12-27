@@ -144,8 +144,8 @@ A fourteenth, **release** (`.github/workflows/release.yml`), runs only when a `v
 - The test recipe copies the formula to the tap directory before installing to test from the working copy
 - All git commands in `.just/gh-process.just` use standard git (no aliases required)
 - PR checks poll every 5 seconds for faster feedback
-- Release signing is triggered by the tag push from `just release`, so that recipe is unchanged; assets arrive a minute or two after the release is created
-- The release bundle is metadata only (`Formula/*.rb` and `README.md`); upstream projects publish their own signed source tarballs
+- Release signing is triggered by the tag push from `just release`, so that recipe is unchanged. Releases must be cut through it: the workflow attaches assets to an existing release, so a bare tag push has nothing to attach to. Assets arrive a minute or two after the release is created
+- The release bundle is metadata only (`Formula/` and `README.md`), built with `git archive` from the tagged commit so a re-run reproduces it instead of stamping a new timestamp into it; upstream projects publish their own signed source tarballs
 - Keep the two provenance paths separate: `actions/attest-build-provenance` feeds `gh attestation verify`, and the SLSA generator job produces `multiple.intoto.jsonl` for `slsa-verifier`
 - The SLSA generator reusable workflow must stay pinned by tag (`@v2.1.0`), not SHA. Renovate is disabled for it in `.github/renovate.json`, and `just compliance_check` reports that one line as unpinned
-- `just verify-release [tag]` checks a release's cosign signature, SLSA provenance, GitHub attestation and `checksums.txt`; verification steps for users are in `.github/SECURITY.md`
+- `just verify-release [tag]` checks a release's cosign signature (exact identity, not a regexp), SLSA provenance, GitHub attestation and `checksums.txt`; `checksums.txt` is verified against both attestations before its hash is compared; verification steps for users are in `.github/SECURITY.md`

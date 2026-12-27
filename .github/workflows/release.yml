@@ -5,6 +5,10 @@ name: Release
 # already-created release via `gh release upload`, so `just release` itself
 # requires no changes. There is a brief ~60-90s window where the release exists
 # with no assets while signing runs - acceptable for a tap repo.
+#
+# Tags must be published through `just release`, which creates the release and
+# its tag together. The upload steps attach assets to an existing release, so a
+# bare `git push --tags` leaves them with nothing to attach to.
 on:
   push:
     tags:
@@ -43,9 +47,12 @@ jobs:
           # publish source tarballs for upstream projects that already sign
           # their own releases - Scorecard's Signed-Releases only cares that
           # *something* is signed, not that it is a binary.
-          tar -czf "${BUNDLE}" \
-            Formula/*.rb \
-            README.md
+          # git archive builds from the tagged commit rather than the working
+          # tree: entry order, timestamps and ownership come from the commit,
+          # not the runner clock. A re-run for the same tag therefore
+          # reproduces the bundle instead of producing a fresh tarball, so
+          # signatures and attestations from an earlier attempt still apply.
+          git archive --format=tar.gz --output="${BUNDLE}" HEAD -- Formula README.md
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "bundle=${BUNDLE}" >> "$GITHUB_OUTPUT"
 
@@ -93,10 +100,10 @@ jobs:
           set -euo pipefail
           # Keyless signing via GitHub OIDC - no long-lived secrets to rotate.
           # The --bundle file embeds the signature, certificate, and Rekor
-          # entry; verify downstream with the identity/issuer flags, e.g.:
+          # entry; verify downstream with the exact identity and issuer, e.g.:
           #   cosign verify-blob \
           #     --bundle homebrew-freelawproject-${TAG}.tar.gz.bundle \
-          #     --certificate-identity-regexp \
+          #     --certificate-identity \
           #       "https://github.com/chicks-net/homebrew-freelawproject/.github/workflows/release.yml@refs/tags/${TAG}" \
           #     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
           #     homebrew-freelawproject-${TAG}.tar.gz

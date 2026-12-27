@@ -39,8 +39,9 @@ and `gh` has to be signed in.
 
 ### Quick verify with just
 
-The `verify-release` recipe runs all four checks below in one pass and cleans
-up after itself. It defaults to the latest release.
+The `verify-release` recipe runs the four checks below in one pass, verifying
+the bundle and `checksums.txt` against both attestations, and cleans up after
+itself. It defaults to the latest release of this repository.
 
 ```bash
 just verify-release
@@ -51,12 +52,13 @@ just verify-release v0.1.0
 
 ```bash
 TAG="v0.1.0"
-curl -L -O "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
-curl -L -O "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz.bundle"
+# -f makes curl fail on a 404 instead of saving GitHub's error page.
+curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
+curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz.bundle"
 
 cosign verify-blob \
   --bundle homebrew-freelawproject-${TAG}.tar.gz.bundle \
-  --certificate-identity-regexp "https://github.com/chicks-net/homebrew-freelawproject/.github/workflows/release.yml@refs/tags/${TAG}" \
+  --certificate-identity "https://github.com/chicks-net/homebrew-freelawproject/.github/workflows/release.yml@refs/tags/${TAG}" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   homebrew-freelawproject-${TAG}.tar.gz
 ```
@@ -65,8 +67,8 @@ cosign verify-blob \
 
 ```bash
 TAG="v0.1.0"
-curl -L -O "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
-curl -L -O "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/multiple.intoto.jsonl"
+curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
+curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/multiple.intoto.jsonl"
 
 slsa-verifier verify-artifact \
   --provenance-path multiple.intoto.jsonl \
@@ -79,7 +81,7 @@ slsa-verifier verify-artifact \
 
 ```bash
 TAG="v0.1.0"
-curl -L -O "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
+curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
 
 gh attestation verify homebrew-freelawproject-${TAG}.tar.gz \
   --repo chicks-net/homebrew-freelawproject \
@@ -90,14 +92,20 @@ The `--signer-workflow` flag pins the trust boundary to the release workflow,
 the same identity the cosign check above expects. Without it, any workflow in
 this repository could have produced the attestation.
 
+Both attestation commands above also accept `checksums.txt` or the
+`.sbom.json` file in place of the bundle, since they are attested subjects
+too.
+
 Every release carries provenance from two independent paths on purpose: the
 SLSA provenance file attached to the release, and the GitHub-native
 attestation stored by GitHub. They are issued separately, so check both for
 the full picture.
 
-If a release shows up without its assets, the Release workflow most likely
-failed partway through. Re-run the failed jobs from the Actions tab; the
-upload step overwrites any assets that were already there.
+The Release workflow attaches the assets a minute or two after the release
+appears, so a download can fail if you check right away. If the assets are
+still missing after that, the workflow most likely failed partway through:
+re-run the failed jobs from the Actions tab. The upload step overwrites any
+assets that were already there.
 
 The signature is produced via keyless signing using GitHub Actions OIDC
 identities, so there are no long-lived signing keys to trust or rotate - you

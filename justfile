@@ -143,7 +143,7 @@ update-x-ray-to version:
 # Verify a release's cosign signature, SLSA provenance, and GitHub attestations (defaults to latest)
 # Usage: just verify-release [v0.1.0]
 [group('Release')]
-verify-release TAG=`gh release view --json tagName -q .tagName`:
+verify-release TAG=`gh release view --repo chicks-net/homebrew-freelawproject --json tagName -q .tagName`:
 	#!/usr/bin/env bash
 	set -euo pipefail
 
@@ -161,6 +161,12 @@ verify-release TAG=`gh release view --json tagName -q .tagName`:
 			exit 1
 		fi
 	done
+
+	# gh attestation verify needs a signed-in gh
+	if ! gh auth status >/dev/null 2>&1; then
+		echo "{{RED}}Error: gh is not signed in. Run: gh auth login{{NORMAL}}"
+		exit 1
+	fi
 
 	WORKDIR="$(mktemp -d)"
 	trap 'rm -rf "$WORKDIR"' EXIT
@@ -180,18 +186,22 @@ verify-release TAG=`gh release view --json tagName -q .tagName`:
 	done
 
 	echo "{{GREEN}}Verifying cosign keyless signature...{{NORMAL}}"
+	# An exact identity, not a regexp: the tag is known, and an unanchored
+	# regexp would also accept a tag that merely starts with this one.
 	cosign verify-blob \
 		--bundle "${BUNDLE}.bundle" \
-		--certificate-identity-regexp "https://github.com/${REPO}/.github/workflows/release.yml@refs/tags/${TAG}" \
+		--certificate-identity "https://github.com/${REPO}/.github/workflows/release.yml@refs/tags/${TAG}" \
 		--certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
 		"${BUNDLE}"
 
+	# Both attestation checks cover the bundle and checksums.txt, so the
+	# checksum comparison below starts from a file that has been verified.
 	echo "{{GREEN}}Verifying SLSA build provenance...{{NORMAL}}"
 	slsa-verifier verify-artifact \
 		--provenance-path multiple.intoto.jsonl \
 		--source-uri "github.com/${REPO}" \
 		--source-tag "${TAG}" \
-		"${BUNDLE}"
+		"${BUNDLE}" checksums.txt
 
 	echo "{{GREEN}}Verifying GitHub-native attestation...{{NORMAL}}"
 	# gh attestation verify prints nothing when not attached to a TTY but
@@ -199,12 +209,17 @@ verify-release TAG=`gh release view --json tagName -q .tagName`:
 	# --signer-workflow pins the trust boundary to this release workflow,
 	# matching the exact-identity cosign check above; without it, any
 	# workflow in the repo could have produced the attestation.
+	# gh verifies one file per call, so this runs once per subject.
 	GH_FORCE_TTY=1 gh attestation verify "${BUNDLE}" \
+		--repo "${REPO}" \
+		--signer-workflow "${REPO}/.github/workflows/release.yml"
+	GH_FORCE_TTY=1 gh attestation verify checksums.txt \
 		--repo "${REPO}" \
 		--signer-workflow "${REPO}/.github/workflows/release.yml"
 
 	echo "{{GREEN}}Verifying checksums.txt...{{NORMAL}}"
-	# checksums.txt only covers the bundle; regenerate and compare.
+	# checksums.txt was verified against both attestations above; compare
+	# the hash it records for the bundle with a freshly computed one.
 	EXPECTED="$(grep -E " ${BUNDLE}\$" checksums.txt | awk '{print $1}')"
 	# sha256sum is GNU coreutils (absent on macOS); fall back to shasum -a 256
 	if command -v sha256sum >/dev/null 2>&1; then
