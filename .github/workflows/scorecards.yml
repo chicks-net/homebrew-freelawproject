@@ -13,9 +13,8 @@ on:
     - cron: '20 7 * * 2'
   push:
     branches: ["main"]
-  # Refresh the score for each published release.
-  release:
-    types: [published]
+  # For an on-demand score from the Actions tab.
+  workflow_dispatch:
 
 # Declare default permissions as read only.
 permissions: read-all
