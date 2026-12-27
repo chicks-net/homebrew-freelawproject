@@ -11,7 +11,7 @@ Install [software from the Free Law Project](https://github.com/freelawproject) 
 
 ## Status
 
-A few folks have used it and there have been no complaints.
+A few people have used it with no complaints so far.
 
 Maybe this will eventually [get moved into Free Law Project's github org](docs/migration_todos.md).
 
