@@ -4,7 +4,7 @@
 # About section
 REPO_DESCRIPTION='Install software from the Free Law Project with brew/homebrew '
 REPO_LICENSE='GPL-2.0-only'
-REPO_TOPICS=''
+REPO_TOPICS=freelawproject\,homebrew\,homebrew-formula\,homebrew-tap\,legal-tech\,legaltech\,pdf\,pdf-tools\,redaction
 
 # URLs section
 REPO_GIT_SSH='git@github.com:chicks-net/homebrew-freelawproject.git'
@@ -23,4 +23,13 @@ FLAG_ASCIINEMA_RECORD=false
 
 # Topics as array (for iteration)
 REPO_TOPICS_ARRAY=(
+    freelawproject
+    homebrew
+    homebrew-formula
+    homebrew-tap
+    legal-tech
+    legaltech
+    pdf
+    pdf-tools
+    redaction
 )

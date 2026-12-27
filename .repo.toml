@@ -2,7 +2,7 @@
 
 [about]
 description = "Install software from the Free Law Project with brew/homebrew "
-# topics = []
+topics = ["freelawproject", "homebrew", "homebrew-formula", "homebrew-tap", "legal-tech", "legaltech", "pdf", "pdf-tools", "redaction"]
 license = "GPL-2.0-only"
 
 [urls]
