@@ -6,5 +6,5 @@ source "https://rubygems.org"
 # Local run needs ruby >= 3.0 - system ruby 2.6 is too old:
 #   brew install ruby && bundle install && bundle exec rspec
 gem "rspec", "~> 3.13"
-gem "simplecov", "~> 0.22"
+gem "simplecov", "~> 1.0"
 gem "simplecov-lcov", "~> 0.9"
