@@ -39,8 +39,8 @@ and `gh` has to be signed in.
 
 ### Quick verify with just
 
-The `verify-release` recipe runs the four checks below in one pass, verifying
-the bundle and `checksums.txt` against both attestations, and cleans up after
+The `verify-release` recipe runs the four checks below in one pass. It covers
+the bundle and `checksums.txt`, but not the SBOM, and it cleans up after
 itself. It defaults to the latest release of this repository.
 
 ```bash
@@ -92,9 +92,12 @@ The `--signer-workflow` flag pins the trust boundary to the release workflow,
 the same identity the cosign check above expects. Without it, any workflow in
 this repository could have produced the attestation.
 
-Both attestation commands above also accept `checksums.txt` or the
-`.sbom.json` file in place of the bundle, since they are attested subjects
-too.
+Not every asset gets every check. The cosign signature covers the bundle
+only. The SLSA provenance covers the bundle and `checksums.txt`. The GitHub
+attestation covers the bundle, `checksums.txt` and the `.sbom.json` file, so
+the `gh attestation verify` command above also accepts either of those two
+in place of the bundle. `slsa-verifier` checks the signature on the provenance
+file itself as well.
 
 Every release carries provenance from two independent paths on purpose: the
 SLSA provenance file attached to the release, and the GitHub-native

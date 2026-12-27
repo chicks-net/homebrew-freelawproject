@@ -120,8 +120,8 @@ The main `justfile` imports five modules:
 
 ## GitHub Actions
 
-Thirteen workflows run on PRs and pushes to main, the ones that gate
-changes most directly:
+Fourteen workflows run in this repo. Thirteen of them run on PRs and pushes
+to main, and they gate changes most directly:
 
 - **brew-formula-test** - Installs the x-ray formula from source on Ubuntu and macOS, then `brew test`/`audit`/`style`
 - **ruby-tests** - Runs the RSpec formula coverage harness and uploads the lcov report to Codecov
@@ -133,7 +133,7 @@ changes most directly:
 - plus claude/claude-code-review, gitleaks, renovate-validate,
   renovate-resources, and scorecards
 
-A fourteenth, **release** (`.github/workflows/release.yml`), runs only when a `v*` tag is pushed. It attaches a signed asset bundle to the release (cosign keyless signature, SLSA provenance, GitHub attestations); see "Important Implementation Notes".
+The fourteenth, **release** (`.github/workflows/release.yml`), runs only when a `v*` tag is pushed. It attaches a signed asset bundle to the release (cosign keyless signature, SLSA provenance, GitHub attestations); see "Important Implementation Notes".
 
 ## Important Implementation Notes
 
@@ -147,5 +147,5 @@ A fourteenth, **release** (`.github/workflows/release.yml`), runs only when a `v
 - Release signing is triggered by the tag push from `just release`, so that recipe is unchanged. Releases must be cut through it: the workflow attaches assets to an existing release, so a bare tag push has nothing to attach to. Assets arrive a minute or two after the release is created
 - The release bundle is metadata only (`Formula/` and `README.md`), built with `git archive` from the tagged commit so a re-run reproduces it instead of stamping a new timestamp into it; upstream projects publish their own signed source tarballs
 - Keep the two provenance paths separate: `actions/attest-build-provenance` feeds `gh attestation verify`, and the SLSA generator job produces `multiple.intoto.jsonl` for `slsa-verifier`
-- The SLSA generator reusable workflow must stay pinned by tag (`@v2.1.0`), not SHA. Renovate is disabled for it in `.github/renovate.json`, and `just compliance_check` reports that one line as unpinned
+- The SLSA generator reusable workflow must stay pinned by tag (`@v2.1.0`), not SHA. Renovate is disabled for it in `.github/renovate.json`, and `just compliance_check` reports that one line as unpinned. With no automated bumps, check for new generator releases by hand once in a while
 - `just verify-release [tag]` checks a release's cosign signature (exact identity, not a regexp), SLSA provenance, GitHub attestation and `checksums.txt`; `checksums.txt` is verified against both attestations before its hash is compared; verification steps for users are in `.github/SECURITY.md`

@@ -143,11 +143,20 @@ update-x-ray-to version:
 # Verify a release's cosign signature, SLSA provenance, and GitHub attestations (defaults to latest)
 # Usage: just verify-release [v0.1.0]
 [group('Release')]
-verify-release TAG=`gh release view --repo chicks-net/homebrew-freelawproject --json tagName -q .tagName`:
+[positional-arguments]
+verify-release tag="":
 	#!/usr/bin/env bash
 	set -euo pipefail
 
-	TAG="{{TAG}}"
+	# The tag arrives as an argument instead of being pasted into this
+	# script, so a stray quote in it cannot become a command here. With
+	# no argument, fall back to the latest release of this repository.
+	if [[ -n "${1:-}" ]]; then
+		TAG="$1"
+	elif ! TAG="$(gh release view --repo chicks-net/homebrew-freelawproject --json tagName -q .tagName)"; then
+		echo "{{RED}}Error: could not find the latest release of chicks-net/homebrew-freelawproject. Pass a tag: just verify-release v0.1.0{{NORMAL}}"
+		exit 1
+	fi
 	REPO="chicks-net/homebrew-freelawproject"
 	BUNDLE="homebrew-freelawproject-${TAG}.tar.gz"
 	BASE="https://github.com/${REPO}/releases/download/${TAG}"
@@ -196,12 +205,19 @@ verify-release TAG=`gh release view --repo chicks-net/homebrew-freelawproject --
 
 	# Both attestation checks cover the bundle and checksums.txt, so the
 	# checksum comparison below starts from a file that has been verified.
+	# One artifact per call: this long-supported form does not depend on a
+	# recent slsa-verifier.
 	echo "{{GREEN}}Verifying SLSA build provenance...{{NORMAL}}"
 	slsa-verifier verify-artifact \
 		--provenance-path multiple.intoto.jsonl \
 		--source-uri "github.com/${REPO}" \
 		--source-tag "${TAG}" \
-		"${BUNDLE}" checksums.txt
+		"${BUNDLE}"
+	slsa-verifier verify-artifact \
+		--provenance-path multiple.intoto.jsonl \
+		--source-uri "github.com/${REPO}" \
+		--source-tag "${TAG}" \
+		checksums.txt
 
 	echo "{{GREEN}}Verifying GitHub-native attestation...{{NORMAL}}"
 	# gh attestation verify prints nothing when not attached to a TTY but
@@ -219,8 +235,13 @@ verify-release TAG=`gh release view --repo chicks-net/homebrew-freelawproject --
 
 	echo "{{GREEN}}Verifying checksums.txt...{{NORMAL}}"
 	# checksums.txt was verified against both attestations above; compare
-	# the hash it records for the bundle with a freshly computed one.
-	EXPECTED="$(grep -E " ${BUNDLE}\$" checksums.txt | awk '{print $1}')"
+	# the hash it records for the bundle with a freshly computed one. The
+	# lookup matches the whole file name rather than a pattern.
+	EXPECTED="$(awk -v f="${BUNDLE}" '$2==f{print $1}' checksums.txt)"
+	if [[ -z "$EXPECTED" ]]; then
+		echo "{{RED}}Error: checksums.txt has no entry for ${BUNDLE}{{NORMAL}}"
+		exit 1
+	fi
 	# sha256sum is GNU coreutils (absent on macOS); fall back to shasum -a 256
 	if command -v sha256sum >/dev/null 2>&1; then
 		ACTUAL="$(sha256sum "${BUNDLE}" | awk '{print $1}')"
