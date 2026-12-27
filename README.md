@@ -11,7 +11,7 @@ Install [software from the Free Law Project](https://github.com/freelawproject) 
 
 ## Status
 
-A few people have used it with no complaints so far.
+A few people have used it with no complaints so far.  Please [file an issue](https://github.com/chicks-net/homebrew-freelawproject/issues) with any feedback.
 
 Maybe this will eventually [get moved into Free Law Project's github org](docs/migration_todos.md).
 
