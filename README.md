@@ -11,9 +11,9 @@ Install [software from the Free Law Project](https://github.com/freelawproject) 
 
 ## Status
 
-Please test it out -- feedback is welcomed.
+A few folks have used it and there have been no complaints.
 
-Hopefully this will eventually [get moved into Free Law Project's github org](docs/migration_todos.md).
+Maybe this will eventually [get moved into Free Law Project's github org](docs/migration_todos.md).
 
 ## Installation
 
