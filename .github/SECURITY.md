@@ -26,32 +26,40 @@ update this section in too long.
 
 ## Verifying releases
 
-Each tagged release ships a metadata-only asset bundle
-(`homebrew-freelawproject-<tag>.tar.gz`, holding the formula files and the
-README), a `checksums.txt` file, a cosign keyless signature (`.bundle`), an
-SBOM (`.sbom.json`), and an SLSA provenance attestation
-(`multiple.intoto.jsonl`). The release workflow also registers GitHub-native
-artifact attestations, so `gh attestation verify` works on the signed assets.
+Each tagged release ships six assets:
 
-The examples below use `v0.1.0`. Swap in the tag you want to check. You'll
-need `cosign`, `slsa-verifier` and `gh` (`brew install cosign slsa-verifier gh`),
-and `gh` has to be signed in.
+- A metadata-only asset bundle, `homebrew-freelawproject-<tag>.tar.gz`, holding
+  the formula files and the README
+- A `checksums.txt` file with the bundle's SHA-256 hash
+- A cosign keyless signature for the bundle, ending in `.bundle`
+- An SBOM, ending in `.sbom.json`
+- A second copy of that SBOM named
+  `homebrew-freelawproject-release.syft.json`, which the SBOM tool attaches by
+  default
+- An SLSA provenance attestation, `multiple.intoto.jsonl`
+
+The release workflow also registers GitHub-native artifact attestations, so
+`gh attestation verify` works on the assets they cover.
+
+The examples below use `v0.1`, the first release. Swap in the tag you want
+to check. You'll need `cosign`, `slsa-verifier` and `gh`
+(`brew install cosign slsa-verifier gh`), and `gh` has to be signed in.
 
 ### Quick verify with just
 
 The `verify-release` recipe runs the four checks below in one pass. It covers
-the bundle and `checksums.txt`, but not the SBOM, and it cleans up after
+the bundle and `checksums.txt`, but not the SBOM files, and it cleans up after
 itself. It defaults to the latest release of this repository.
 
 ```bash
 just verify-release
-just verify-release v0.1.0
+just verify-release v0.1
 ```
 
 ### Verify the asset signature with cosign
 
 ```bash
-TAG="v0.1.0"
+TAG="v0.1"
 # -f makes curl fail on a 404 instead of saving GitHub's error page.
 curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
 curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz.bundle"
@@ -66,7 +74,7 @@ cosign verify-blob \
 ### Verify SLSA build provenance
 
 ```bash
-TAG="v0.1.0"
+TAG="v0.1"
 curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
 curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/multiple.intoto.jsonl"
 
@@ -80,7 +88,7 @@ slsa-verifier verify-artifact \
 ### Verify the GitHub-native attestation
 
 ```bash
-TAG="v0.1.0"
+TAG="v0.1"
 curl -fLO "https://github.com/chicks-net/homebrew-freelawproject/releases/download/${TAG}/homebrew-freelawproject-${TAG}.tar.gz"
 
 gh attestation verify homebrew-freelawproject-${TAG}.tar.gz \
@@ -98,6 +106,11 @@ attestation covers the bundle, `checksums.txt` and the `.sbom.json` file, so
 the `gh attestation verify` command above also accepts either of those two
 in place of the bundle. `slsa-verifier` checks the signature on the provenance
 file itself as well.
+
+The second SBOM copy is not attested in its own right. In `v0.1` it is
+byte-identical to the `.sbom.json` file, so `gh attestation verify` passes for
+it too, because that check matches files by hash. Nothing else covers it, and
+it adds nothing that the `.sbom.json` file does not already have.
 
 Every release carries provenance from two independent paths on purpose: the
 SLSA provenance file attached to the release, and the GitHub-native
