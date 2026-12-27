@@ -49,6 +49,11 @@
       "description": "x-ray bumps come from the native homebrew manager, which parses the tag-based url, tracks github-tags (upstream stopped publishing GitHub releases after v0.3.5; v0.4.0 is tag-only), and computes the new tarball sha256 by downloading it. A github-releases regex customManager was removed here because its digest lookups only resolve tag commit SHAs, not archive sha256s, which caused 'Could not determine new digest for update' warnings."
     },
     {
+      "matchDepNames": ["slsa-framework/slsa-github-generator"],
+      "enabled": false,
+      "description": "SLSA generator reusable workflow must be pinned by tag (e.g. @v2.1.0), not SHA. SHA-pinning causes 'Invalid ref' errors in the generator's internal builder checkout. See .github/workflows/release.yml."
+    },
+    {
       "matchDepNames": ["rhysd/actionlint", "pyflakes"],
       "minimumReleaseAge": "7 days"
     }

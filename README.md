@@ -118,3 +118,4 @@ If the automation fails, it will create a GitHub issue with error details and re
 
 - [Getting Support](.github/SUPPORT.md)
 - [Security Policy](.github/SECURITY.md)
+- [Verifying releases](.github/SECURITY.md#verifying-releases), or run `just verify-release`
