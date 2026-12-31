@@ -8,7 +8,7 @@ class XRay < Formula
   desc "Python library for finding bad redactions in PDF documents"
   homepage "https://github.com/freelawproject/x-ray"
   url "https://github.com/freelawproject/x-ray/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "0e2403a64928f5ca25accc564b60a9ba3a78b2d15cc4d77e600239980d34bec4"
+  sha256 "359e5ff1da4e35a5df02bfa19f0b78c24a9aacd79dcc8a04c32ad26675313645"
   license "BSD-2-Clause"
 
   depends_on "mupdf"
@@ -19,17 +19,18 @@ class XRay < Formula
   # resource blocks below by resolving this formula by NAME from the
   # tap (scripts/update-x-ray-resources.sh stages the tap copy; the
   # Renovate Resources workflow runs it on Renovate version-bump PRs).
-  # PyMuPDF is excluded because the `pymupdf` formula dependency above
-  # provides the fitz bindings instead of a vendored pip resource (see
-  # the pymupdf_python note below). python@3.15 is listed so
+  # pymupdf-lite (upstream's dependency since v1.0.0) and PyMuPDF are
+  # excluded because the `pymupdf` formula dependency above provides the
+  # same `pymupdf` module instead of a vendored pip resource (see the
+  # pymupdf_python note below). python@3.15 is listed so
   # --install-dependencies can satisfy the resolver's pip.
   pypi_packages package_name:     "x-ray",
-                exclude_packages: ["PyMuPDF"],
+                exclude_packages: ["pymupdf-lite", "PyMuPDF"],
                 dependencies:     ["python@3.15"]
 
   resource "anyio" do
-    url "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz"
-    sha256 "59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb"
+    url "https://files.pythonhosted.org/packages/ce/19/fa55962e25ecd5e897310590262162001f34e4e3b2f411864d1da59e66e1/anyio-4.17.0.tar.gz"
+    sha256 "2515199c94f945303809de7ec0437b677bee5d6e3900542e3b2d3c437aa39a87"
   end
 
   resource "h11" do
@@ -48,13 +49,13 @@ class XRay < Formula
   end
 
   resource "httpcore2" do
-    url "https://files.pythonhosted.org/packages/b0/7d/326e14a6cefea596280dabd176cdd5c3dc81eb26e5df68105b74c6015661/httpcore2-2.18.2.tar.gz"
-    sha256 "a794e9d7aecebfa87b67cb0d1b4db07eb307ffb7775c6c95c7f9de2e7b1c791d"
+    url "https://files.pythonhosted.org/packages/ee/c4/98a56d2345696b70ce89f794e630dffbeb5629e2aa0387f6ee8974c52f0b/httpcore2-2.18.4.tar.gz"
+    sha256 "f8f285fb4c43aa6225502cedc15e12f0f92f1e1db336299f0e2992df9a925458"
   end
 
   resource "httpx2" do
-    url "https://files.pythonhosted.org/packages/87/14/df83a1a4c537d28c33ad5aaa023e3bfb8d30ba362b11786c13e3424dcf82/httpx2-2.18.2.tar.gz"
-    sha256 "2efbda213d2f2d3dc92516b7269b18f038fde2abdaaec9a57f14fa169fee22db"
+    url "https://files.pythonhosted.org/packages/11/98/fa05686ed01cbdae6f85d6bc92448f8c432821096a525763716713825c5a/httpx2-2.18.4.tar.gz"
+    sha256 "7004a5b106745b48a99065df79d62b7718a5ae8808e50ed2dfc11b0609972e19"
   end
 
   resource "hyperframe" do

@@ -11,8 +11,8 @@
 # and when the tap is a separate clone (a normal dev machine).
 #
 # The formula's `pypi_packages` stanza supplies the PyPI package name
-# and the package exclusions (PyMuPDF is provided by the brew `pymupdf`
-# formula dependency, not as a pip resource).
+# and the package exclusions (pymupdf-lite and PyMuPDF are provided by
+# the brew `pymupdf` formula dependency, not as pip resources).
 #
 # Flags passed to brew:
 #   --install-dependencies          install python@3.15 when missing (the

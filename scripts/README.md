@@ -123,8 +123,8 @@ working-tree formula into the tap, runs the update by tap-qualified name
 whether or not the tap is a symlink to the checkout.
 
 Package name and exclusions come from the formula's `pypi_packages` stanza
-(PyMuPDF is excluded because the brew `pymupdf` formula provides the fitz
-bindings). The script always passes `--install-dependencies` (so the
+(pymupdf-lite and PyMuPDF are excluded because the brew `pymupdf` formula
+provides the same `pymupdf` module). The script always passes `--install-dependencies` (so the
 resolver's pip has `python@3.15`) and `--ignore-main-package-cooldown` (so a
 just-released x-ray can be resolved; dependencies still respect the
 cooldown).
